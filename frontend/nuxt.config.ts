@@ -7,8 +7,10 @@ export default defineNuxtConfig({
   css: ["~/assets/css/tailwind.css"],
   modules: [
     "@nuxtjs/tailwindcss",
+    "@pinia/nuxt",
     "shadcn-nuxt",
     "@nuxtjs/color-mode",
+    "pinia-plugin-persistedstate/nuxt",
     "@formkit/auto-animate/nuxt",
     "@nuxt/icon",
     "@vueuse/motion/nuxt",
@@ -39,4 +41,3 @@ export default defineNuxtConfig({
     },
   },
 });
-

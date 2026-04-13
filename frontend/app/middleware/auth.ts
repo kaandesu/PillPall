@@ -6,6 +6,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const auth = useAuthManager();
   const { isAuthenticated, initialized } = storeToRefs(auth);
 
+  // Allow confirm pages without auth (email click-through links)
+  if (to.path.startsWith("/confirm")) return;
+
   // Routes that don't require authentication
   const publicRoutes = ["/", "/auth/sign-in", "/auth/sign-up"];
 

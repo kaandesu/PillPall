@@ -5,6 +5,7 @@ export type UserAccount = {
   id: string
   email: string
   name?: string
+  phone?: string
   avatar?: string
 }
 
@@ -79,17 +80,39 @@ export const useAuthManager = defineStore(
         })
     }
 
+    const updateProfile = async (data: { name?: string; phone?: string }) => {
+      const config = useRuntimeConfig()
+      loading.value = true
+      try {
+        const res = await API(() =>
+          $fetch<{ data: UserAccount }>('/api/me', {
+            method: 'PATCH',
+            baseURL: config.public.apiUrl as string,
+            headers: { Authorization: `Bearer ${token.value}` },
+            body: data,
+          })
+        )
+        if (res?.data) userAccount.value = { ...userAccount.value!, ...res.data }
+        createToast({ message: 'Profile updated', type: 'success' })()
+      } catch {
+        createToast({ message: 'Failed to update profile', type: 'error' })()
+      } finally {
+        loading.value = false
+      }
+    }
+
     const signUp = ({
       email,
       password,
       name,
+      phone,
       onSuccess,
       onError,
-    }: { email: string; password: string; name?: string } & Callbacks) => {
+    }: { email: string; password: string; name?: string; phone?: string } & Callbacks) => {
       loading.value = true
       return pb
         .collection('users')
-        .create({ email, password, passwordConfirm: password, name })
+        .create({ email, password, passwordConfirm: password, name, phone })
         .then(async () => {
           await pb.collection('users').authWithPassword(email, password)
           userAccount.value = pb.authStore.model as UserAccount
@@ -147,6 +170,7 @@ export const useAuthManager = defineStore(
       API,
       signIn,
       signUp,
+      updateProfile,
       refreshToken,
       logout,
     }

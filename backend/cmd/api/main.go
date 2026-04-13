@@ -12,6 +12,7 @@ import (
 	_ "fullstack4agents/pb_migrations" // register all migrations
 	"fullstack4agents/internal/config"
 	"fullstack4agents/internal/router"
+	"fullstack4agents/internal/services"
 )
 
 func main() {
@@ -20,7 +21,6 @@ func main() {
 
 	// Register the migrate command so `./main migrate` works
 	migratecmd.MustRegister(app, app.RootCmd, migratecmd.Config{
-		// Auto-create migration files when running `./main migrate create <name>`
 		Automigrate: true,
 	})
 
@@ -28,8 +28,12 @@ func main() {
 		// Bootstrap admin from env on first run (no-op if an admin already exists)
 		bootstrapAdmin(app)
 
+		// Start cron service — runs in-process, fires every minute
+		cronSvc := services.NewCronService(app, cfg)
+		cronSvc.Start()
+
 		// Start Gin API server
-		r := router.New(app)
+		r := router.New(app, cfg)
 		go func() {
 			if err := r.Run(":" + cfg.Port); err != nil {
 				log.Fatal("Gin server error:", err)
@@ -45,14 +49,12 @@ func main() {
 }
 
 // bootstrapAdmin creates a superadmin from env vars if that email doesn't exist yet.
-// Set PB_ADMIN_EMAIL and PB_ADMIN_PASSWORD in your .env on first deploy.
 func bootstrapAdmin(app *pocketbase.PocketBase) {
 	email := os.Getenv("PB_ADMIN_EMAIL")
 	password := os.Getenv("PB_ADMIN_PASSWORD")
 	if email == "" || password == "" {
 		return
 	}
-	// No-op if an admin with this email already exists
 	if _, err := app.Dao().FindAdminByEmail(email); err == nil {
 		return
 	}
